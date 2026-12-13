@@ -41,6 +41,7 @@ normal unit-test matrix.
 │       ├── run.sh       # fixtures, scenarios, and assertions
 │       └── driver.pl    # invokes real Messenger code with test settings
 └── unit/                # unit test files (*.t)
+    └── fixtures/        # recorded reference data read by unit tests
 ```
 
 ### `lib/`
