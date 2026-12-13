@@ -39,6 +39,30 @@ Until a patched release can be installed, cPanel recommends disabling
 `MESSENGERV3` and restarting CSF/LFD, then verifying the effective web-server
 configuration. This patch does not backport the rest of cPanel 16.31's hardening.
 
+## CVE-2026-65639: Advanced Allow/Deny Filter values
+
+The port and owner (`u=`/`g=`) values of an Advanced Allow/Deny Filter were
+placed in iptables commands without quoting, so a crafted value could run
+commands as root wherever such a rule is applied through a shell. Filters are
+normally written by the server administrator, but they are also accepted from
+the remote lists configured with `GLOBAL_ALLOW`, `GLOBAL_DENY` and
+`GLOBAL_DYNDNS`. Whoever controls one of those lists, or the network path to a
+list retrieved over plain HTTP, could therefore run commands on the server.
+These options are empty and `LF_GLOBAL` is disabled by default. See
+[CVE-2026-65639](https://www.cve.org/CVERecord?id=CVE-2026-65639).
+
+The fix passes those values to iptables as literal arguments. No entry format
+is removed or restricted: csf.allow, csf.deny, csf.dyndns and the global lists
+accept the same entries as before, and the iptables commands built for them are
+unchanged. A value that iptables does not understand is rejected by iptables,
+as it was before, instead of being interpreted by a shell.
+
+After installing the fix, restart CSF and LFD (`csf -ra`) so that the running
+lfd uses the new code. The automatic `csf -u` path already does this; a manual
+`sh install.sh` does not. Until a patched release can be installed, disable
+`LF_GLOBAL` and `GLOBAL_DYNDNS`, or only retrieve lists over HTTPS from a host
+you control.
+
 ## Reporting a Vulnerability
 
 Please **do not** report security vulnerabilities through public GitHub issues.

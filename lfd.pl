@@ -8103,6 +8103,22 @@ sub ignoreip {
 }
 # end ignoreip
 ###############################################################################
+# start shellarg
+# Returns an Advanced Allow/Deny Filter value in a form that is safe to place
+# in an iptables command string: a value made only of characters that have no
+# meaning to a shell is returned unchanged, anything else is single quoted so
+# that the shell passes it to iptables as one literal argument. FASTSTART
+# commands are loaded through iptables-restore, which does not use a shell, so
+# those are left as they are
+sub shellarg {
+	my $value = shift;
+	if ($faststart) {return $value}
+	if ($value =~ /\A[A-Za-z0-9_,:.\/-]*\z/) {return $value}
+	$value =~ s/'/'\\''/g;
+	return "'$value'";
+}
+# end shellarg
+###############################################################################
 # start linefilter
 sub linefilter {
 	my $line = shift;
@@ -8222,17 +8238,17 @@ sub linefilter {
 		}
 		for (my $x = $from;$x < 3;$x++) {
 			if (($ll[$x] =~ /d=(.*)/)) {
-				$dport = "--dport $1";
+				$dport = "--dport ".&shellarg($1);
 				$dport =~ s/_/:/g;
-				if ($protocol eq "-p icmp") {$dport = "--icmp-type $1"}
+				if ($protocol eq "-p icmp") {$dport = "--icmp-type ".&shellarg($1)}
 				if ($dport =~ /,/) {$dport = "-m multiport ".$dport}
 				$from = $x + 1;
 				last;
 			}
 			elsif (($ll[$x] =~ /s=(.*)/)) {
-				$sport = "--sport $1";
+				$sport = "--sport ".&shellarg($1);
 				$sport =~ s/_/:/g;
-				if ($protocol eq "-p icmp") {$sport = "--icmp-type $1"}
+				if ($protocol eq "-p icmp") {$sport = "--icmp-type ".&shellarg($1)}
 				if ($sport =~ /,/) {$sport = "-m multiport ".$sport}
 				$from = $x + 1;
 				last;
@@ -8260,11 +8276,11 @@ sub linefilter {
 		}
 		for (my $x = $from;$x < 5;$x++) {
 			if (($ll[$x] =~ /u=(.*)/)) {
-				$uid = "--uid-owner $1";
+				$uid = "--uid-owner ".&shellarg($1);
 				last;
 			}
 			elsif (($ll[$x] =~ /g=(.*)/)) {
-				$gid = "--gid-owner $1";
+				$gid = "--gid-owner ".&shellarg($1);
 				last;
 			}
 		}
